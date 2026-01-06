@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O Silêncio das Estantes</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+    <style>
+        body { margin: 0; background: #000; color: white; font-family: 'Courier New', monospace; overflow: hidden; }
+        canvas { display: block; }
+
+        /* Interface do Menu */
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: space-between; align-items: center; padding: 20px; box-sizing: border-box; background: rgba(0,0,0,0.7); }
+        
+        .panel { background: rgba(20, 20, 20, 0.9); border: 2px solid #444; padding: 20px; width: 250px; text-align: center; }
+        h1 { color: #8b0000; text-shadow: 2px 2px 0px #000; position: absolute; top: 10%; left: 50%; transform: translateX(-50%); width: 100%; text-align: center; }
+        
+        .char-box { width: 100%; height: 150px; background: #111; border: 1px solid #8b0000; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        
+        button { background: #8b0000; color: white; border: none; padding: 12px; margin: 5px 0; cursor: pointer; width: 100%; font-size: 14px; text-transform: uppercase; }
+        button:hover { background: #ff0000; }
+        
+        input { width: 100%; padding: 10px; margin: 10px 0; background: #222; border: 1px solid #444; color: white; box-sizing: border-box; }
+
+        /* Toast de Convite */
+        #toast { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #8b0000; padding: 15px; border: 2px solid white; z-index: 100; }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <h1 id="game-title">O SILÊNCIO DAS ESTANTES</h1>
+
+    <div id="toast">
+        <p>Amigo chamando!</p>
+        <button onclick="fecharToast()">ACEITAR</button>
+    </div>
+
+    <div id="ui-layer">
+        <div class="panel">
+            <h3>PERSONAGEM</h3>
+            <div id="char-name" class="char-box">SOBREVIVENTE A</div>
+            <button onclick="mudarPersonagem(-1)">[ ANTERIOR ]</button>
+            <button onclick="mudarPersonagem(1)">[ PRÓXIMO ]</button>
+        </div>
+
+        <div style="width: 200px;">
+            <button onclick="iniciarJogo(1)">1 JOGADOR</button>
+            <button onclick="iniciarJogo(4)">4 JOGADORES</button>
+        </div>
+
+        <div class="panel">
+            <h3>CONVIDAR</h3>
+            <p style="font-size: 12px;">SEU ID: <span id="my-id">#8821</span></p>
+            <input type="text" id="friend-id" placeholder="ID DO AMIGO...">
+            <button onclick="enviarConvite()">ENVIAR CONVITE</button>
+        </div>
+    </div>
+
+    <script>
+        // --- LÓGICA DA INTERFACE ---
+        const personagens = ["SOBREVIVENTE A", "SOBREVIVENTE B", "PESQUISADOR", "ZELADOR"];
+        let charIndex = 0;
+
+        function mudarPersonagem(dir) {
+            charIndex = (charIndex + dir + personagens.length) % personagens.length;
+            document.getElementById('char-name').innerText = personagens[charIndex];
+            // Aqui mudaremos a cor do boneco 3D depois
+        }
+
+        function enviarConvite() {
+            const id = document.getElementById('friend-id').value;
+            if(id) alert("Convite enviado para: " + id);
+        }
+
+        function iniciarJogo(players) {
+            document.getElementById('ui-layer').classList.add('hidden');
+            document.getElementById('game-title').classList.add('hidden');
+            init3D(); // Inicia o mundo 3D
+        }
+
+        // --- LÓGICA DO MOTOR 3D (BÁSICO) ---
+        let scene, camera, renderer;
+
+        function init3D() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x020202);
+            scene.fog = new THREE.Fog(0x020202, 1, 15); // Neblina de terror
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            // Chão da Biblioteca
+            const floorGeo = new THREE.PlaneGeometry(50, 50);
+            const floorMat = new THREE.MeshPhongMaterial({ color: 0x111111 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            scene.add(floor);
+
+            // Luz da Lanterna (segue a camera)
+            const light = new THREE.PointLight(0xffffff, 1, 10);
+            scene.add(light);
+
+            // Criar algumas "estantes" básicas
+            for(let i=0; i<10; i++) {
+                const estanteGeo = new THREE.BoxGeometry(1, 3, 4);
+                const estanteMat = new THREE.MeshPhongMaterial({ color: 0x221100 });
+                const estante = new THREE.Mesh(estanteGeo, estanteMat);
+                estante.position.set(Math.random()*20 - 10, 1.5, Math.random()*20 - 10);
+                scene.add(estante);
+            }
+
+            const ambient = new THREE.AmbientLight(0x404040, 0.2);
+            scene.add(ambient);
+
+            camera.position.z = 5;
+            camera.position.y = 1.6; // Altura dos olhos
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            // Simulação de balanço da lanterna
+            if(camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if(camera) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+    </script>
+</body>
+</html>
